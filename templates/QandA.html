@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat with PDF</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="{{url_for('static', filename='QandA_styles.css')}}">
+</head>
+<body>
+  <div id="main-container">
+        <div id="pdf-container">
+            <iframe id="pdf-embed" title="PDF Viewer"></iframe>
+        </div>
+
+        <div id="qa-container">
+            <div id="chat-box">
+                <div class="message bot-message">
+                    Hello! Ask me any question about the document on the left.
+                </div>
+            </div>
+            <form id="qa-form">
+                <input type="text" id="question-input" placeholder="Type your question here..." autocomplete="off" required>
+                <button id="submit-btn" type="submit"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Store a reference to the filename from the URL
+        let FILENAME = '';
+
+        // --- 1. CODE THAT RUNS WHEN THE PAGE LOADS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            FILENAME = urlParams.get('filename');
+
+            const pdfEmbed = document.getElementById('pdf-embed');
+
+            if (FILENAME) {
+                // Set the source of the iframe to the correct endpoint
+                pdfEmbed.src = `/uploads/${encodeURIComponent(FILENAME)}`;
+            } else {
+                // If no filename, show an error
+                document.getElementById('qa-container').innerHTML = '<h1>Error: No PDF file specified.</h1>';
+            }
+        });
+
+        // --- 2. CODE FOR HANDLING THE Q&A FORM SUBMISSION ---
+        const qaForm = document.getElementById('qa-form');
+        const questionInput = document.getElementById('question-input');
+        const chatBox = document.getElementById('chat-box');
+        const submitButton = document.getElementById('submit-btn');
+
+        qaForm.addEventListener('submit', async (event) => {
+            event.preventDefault(); // Prevent page from reloading
+
+            const question = questionInput.value.trim();
+            if (!question) return; // Don't send empty questions
+
+            // Display user's question in the chat
+            appendMessage(question, 'user-message');
+            questionInput.value = ''; // Clear the input field
+            submitButton.disabled = true;
+
+            // Show a "typing..." indicator
+            const typingIndicator = appendMessage(
+                `<div class ="loader"></div>`, 
+                'bot-message'
+
+            );
+            
+            try {
+                // Send the question and filename to the Flask backend
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: question,
+                        filename: FILENAME
+                    }),
+                });
+
+                // Remove the typing indicator
+                typingIndicator.remove();
+
+                if (!response.ok) {
+                    throw new Error('Network response was not ok.');
+                }
+                const data = await response.json();
+                
+                // Display the bot's answer
+                appendMessage(data.answer || "Sorry, I couldn't find an answer.", 'bot-message');
+
+            } catch (error) {
+                console.error("Error asking question:", error);
+                appendMessage("An error occurred while getting the answer. Please try again.", 'bot-message');
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+
+        // --- HELPER FUNCTION TO ADD MESSAGES TO THE CHAT BOX ---
+        function appendMessage(content, className) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${className}`;
+            messageDiv.innerHTML = content; // Use innerHTML to render the typing indicator
+            chatBox.appendChild(messageDiv);
+
+            // Scroll to the bottom of the chat box to see the new message
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return messageDiv; // Return the element so we can remove it later (for the typing indicator)
+        }
+    </script>
+  
+</body>
+</html>

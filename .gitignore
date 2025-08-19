@@ -1,0 +1,10 @@
+# Python virtual environment
+.venv/
+__pycache__/
+
+# Large model files
+*.gguf
+
+# User uploads and personal documents
+uploads/
+*.pdf

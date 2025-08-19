@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="{{url_for('static', filename='styles.css')}}">
+  <title>PDF Q&A</title>
+</head>
+<body>
+
+  <h1> <i class="fa-solid fa-file-pdf"></i>VECTORIZE YOUR PDF ! </h1>
+  <div class="text"> 
+    <p> Upload a <span class="highlight">scanned PDF </span><br> get structured <span class="highlight">vectorized data</span> for further processing...</p>
+  </div>
+  
+  <form id="upload-form" enctype="multipart/form-data">
+    <input type="file" class="file-input" name="file" accept=".pdf" required>
+    <button type="submit" class="upload-btn"> UPLOAD </button>
+  </form>
+
+  <div id="status-message"></div>
+
+  <!-- Q&A Section - Initially Hidden -->
+  <div id="qa-section" style="display: none; margin-top: 30px; width: 80%; max-width: 600px;">
+    <h2>Ask a Question About the Document</h2>
+    <form id="qa-form">
+      <input type="text" id="question-input" placeholder="Enter your question here..." required>
+      <button type="submit" id="ask-btn">Ask</button>
+    </form>
+    <div id="answer-container">
+      <!-- The model's answer will appear here -->
+    </div>
+  </div>
+
+
+  <!-- JAVASCRIPT SECTION -->
+  <script>
+    // --- Part 1: File Upload Logic (Mostly the same) ---
+    const uploadForm = document.getElementById('upload-form');
+    const statusMessage = document.getElementById('status-message');
+    const qaSection = document.getElementById('qa-section');
+    let uploadedFileName = ''; // Variable to store the filename
+
+    uploadForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const formData = new FormData(uploadForm);
+        const submitButton = document.querySelector('.upload-btn');
+
+        statusMessage.textContent = 'Uploading and processing... Please wait.';
+        statusMessage.className = 'status-message-processing';
+        qaSection.style.display = 'none'; // Hide Q&A section during new upload
+        submitButton.disabled = true;
+        submitButton.textContent = 'PROCESSING...';
+
+        try {
+            const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData, 
+            });
+            const result = await response.json();
+
+            if (response.ok) {
+                statusMessage.textContent = `Success: ${result.message}`;
+                statusMessage.className = 'status-message-success';
+                // Reset the question input and answer container
+                questionInput.value = '';
+                answerContainer.textContent = '';
+                // Show the Q&A section and store the filename
+                qaSection.style.display = 'block';
+                uploadedFileName = result.filename; // Assumes your /upload returns the filename
+            } else {
+                statusMessage.textContent = `Error: ${result.error}`;
+                statusMessage.className = 'status-message-error';
+            }
+        } catch (error) {
+            console.error('Error during file upload:', error);
+            statusMessage.textContent = 'An unexpected network error occurred. Please try again.';
+            statusMessage.className = 'status-message-error';
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = 'UPLOAD';
+        }
+    });
+
+    // --- Part 2: Q&A Logic (New) ---
+    const qaForm = document.getElementById('qa-form');
+    const questionInput = document.getElementById('question-input');
+    const answerContainer = document.getElementById('answer-container');
+    const askButton = document.getElementById('ask-btn');
+
+    qaForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const question = questionInput.value;
+
+        if (!question.trim()) return; // Don't send empty questions
+
+        answerContainer.textContent = 'Thinking...';
+        askButton.disabled = true;
+
+        try {
+            const response = await fetch('/ask', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    question: question,
+                    filename: uploadedFileName 
+                }),
+            });
+
+            const result = await response.json();
+            if (response.ok) {
+                answerContainer.textContent = result.answer;
+            } else {
+                answerContainer.textContent = `Error: ${result.error}`;
+            }
+
+        } catch (error) {
+            console.error('Error asking question:', error);
+            answerContainer.textContent = 'An unexpected network error occurred.';
+        } finally {
+            askButton.disabled = false;
+        }
+    });
+  </script>
+
+</body>
+</html>

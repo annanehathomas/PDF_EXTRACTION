@@ -1,0 +1,10 @@
+Flask
+PyMuPDF
+easyocr
+psycopg2-binary
+sentence-transformers
+numpy 
+pgvector
+torch 
+transformers
+accelerate 
