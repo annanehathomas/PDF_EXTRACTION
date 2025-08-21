@@ -19,7 +19,11 @@ DB_CONFIG = {
 }
 
 print("Initializing Sentence Transformer model...")
-embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+# The path to the folder containing all the model files
+local_model_path = r'C:\Users\NEHA THOMAS\PDF_EXTRACTION_SAMPLE_PROJECT\models--sentence-transformers--all-MiniLM-L6-v2\snapshots\c9745ed1d9f207416be6d2e6f8de32d1f16199bf'
+# Load the model from that local path
+embedding_model = SentenceTransformer(local_model_path)
+#embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
 print("Model initialized.")
 
 # --- Main Function ---
@@ -115,9 +119,9 @@ def extract_and_vectorize_pdf(pdf_path):
             print("Database connection closed.")
 
 # Standalone testing block
-# if __name__ == '__main__':
- #   if os.path.exists('provisional_certificate.pdf'):
-   #     success_message = extract_and_vectorize_pdf('provisional_certificate.pdf')
-#        print(success_message)
-#    else:
-#        print("Place a file named 'provisional_certificate.pdf' in the directory to test.")
+if __name__ == '__main__':
+    if os.path.exists('provisional_certificate.pdf'):
+        success_message = extract_and_vectorize_pdf('provisional_certificate.pdf')
+        print(success_message)
+    else:
+        print("Place a file named 'provisional_certificate.pdf' in the directory to test.")
